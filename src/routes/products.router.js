@@ -2,17 +2,19 @@ import { Router } from "express";
 import ProductManager from "../managers/ProductManager.js";
 
 const router = Router();
-const manager = new ProductManager("./src/data/products.json");
+const manager = new ProductManager();
 
+// GET con paginación, filtros y ordenamiento
 router.get("/", async (req, res, next) => {
   try {
-    const products = await manager.getProducts();
-    res.json(products);
+    const result = await manager.getProducts(req.query);
+    res.json(result);
   } catch (error) {
     next(error);
   }
 });
 
+// GET por ID
 router.get("/:pid", async (req, res, next) => {
   try {
     const product = await manager.getProductById(req.params.pid);
@@ -22,6 +24,7 @@ router.get("/:pid", async (req, res, next) => {
   }
 });
 
+// POST
 router.post("/", async (req, res, next) => {
   try {
     const product = await manager.addProduct(req.body);
@@ -31,6 +34,7 @@ router.post("/", async (req, res, next) => {
   }
 });
 
+// PUT
 router.put("/:pid", async (req, res, next) => {
   try {
     const updated = await manager.updateProduct(req.params.pid, req.body);
@@ -40,6 +44,7 @@ router.put("/:pid", async (req, res, next) => {
   }
 });
 
+// DELETE
 router.delete("/:pid", async (req, res, next) => {
   try {
     await manager.deleteProduct(req.params.pid);

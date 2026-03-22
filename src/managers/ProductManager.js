@@ -1,29 +1,52 @@
-import fs from "fs/promises";
+import Product from "../models/Product.js";
 
 export default class ProductManager {
-  constructor(path) {
-    this.path = path;
-  }
+  async getProducts(params = {}) {
+    const { limit = 10, page = 1, sort, query } = params;
 
-  async getProducts() {
-    try {
-      const data = await fs.readFile(this.path, "utf-8");
-      return JSON.parse(data);
-    } catch {
-      return [];
+    const filter = {};
+
+    if (query) {
+      if (query === "true" || query === "false") {
+        filter.status = query === "true";
+      } else {
+        filter.category = query;
+      }
     }
+
+    const options = {
+      limit: Number(limit),
+      page: Number(page),
+      sort: sort ? { price: sort === "asc" ? 1 : -1 } : {},
+    };
+
+    const result = await Product.paginate(filter, options);
+
+    return {
+      status: "success",
+      payload: result.docs,
+      totalPages: result.totalPages,
+      prevPage: result.prevPage,
+      nextPage: result.nextPage,
+      page: result.page,
+      hasPrevPage: result.hasPrevPage,
+      hasNextPage: result.hasNextPage,
+      prevLink: result.hasPrevPage ? `?page=${result.prevPage}` : null,
+      nextLink: result.hasNextPage ? `?page=${result.nextPage}` : null,
+    };
   }
 
   async getProductById(id) {
-    const products = await this.getProducts();
-    const product = products.find((p) => p.id === Number(id));
-    if (!product) throw new Error("Producto no encontrado");
+    const product = await Product.findById(id);
+
+    if (!product) {
+      throw new Error("Producto no encontrado");
+    }
+
     return product;
   }
 
   async addProduct(product) {
-    const products = await this.getProducts();
-
     const { title, description, code, price, stock, category, thumbnails } =
       product;
 
@@ -52,16 +75,14 @@ export default class ProductManager {
       throw new Error("thumbnails debe ser un arreglo");
     }
 
-    // validacion de codigo unico
-    if (products.some((p) => p.code === code)) {
+    // validacion de codigo unico (adaptada a Mongo)
+    const exists = await Product.findOne({ code });
+
+    if (exists) {
       throw new Error("El código ya existe");
     }
 
-    const newId =
-      products.length > 0 ? products[products.length - 1].id + 1 : 1;
-
     const newProduct = {
-      id: newId,
       title,
       description,
       code,
@@ -72,37 +93,29 @@ export default class ProductManager {
       thumbnails: thumbnails ?? [],
     };
 
-    products.push(newProduct);
-
-    await fs.writeFile(this.path, JSON.stringify(products, null, 2));
-
-    return newProduct;
+    return await Product.create(newProduct);
   }
 
   async updateProduct(id, updates) {
-    const products = await this.getProducts();
-    const index = products.findIndex((p) => p.id === Number(id));
+    const product = await Product.findById(id);
 
-    if (index === -1) throw new Error("Producto no encontrado");
+    if (!product) {
+      throw new Error("Producto no encontrado");
+    }
 
-    products[index] = {
-      ...products[index],
-      ...updates,
-      id: products[index].id,
-    };
+    delete updates.id;
+    delete updates._id;
 
-    await fs.writeFile(this.path, JSON.stringify(products, null, 2));
-    return products[index];
+    return await Product.findByIdAndUpdate(id, updates, { new: true });
   }
 
   async deleteProduct(id) {
-    const products = await this.getProducts();
-    const exists = products.some((p) => p.id === Number(id));
+    const product = await Product.findById(id);
 
-    if (!exists) throw new Error("Producto no encontrado");
+    if (!product) {
+      throw new Error("Producto no encontrado");
+    }
 
-    const filtered = products.filter((p) => p.id !== Number(id));
-
-    await fs.writeFile(this.path, JSON.stringify(filtered, null, 2));
+    await Product.findByIdAndDelete(id);
   }
 }

@@ -47,10 +47,10 @@ socket.on("updateProducts", (products) => {
     const li = document.createElement("li");
 
     li.innerHTML = `
-      ${p.id} - ${p.title} - ${p.price.toLocaleString("es-AR", { style: "currency", currency: "ARS" })}
+      ${p._id} - ${p.title} - ${p.price.toLocaleString("es-AR", { style: "currency", currency: "ARS" })}
 
-      <button onclick="editProduct(${p.id})">Editar</button>
-      <button onclick="deleteProduct(${p.id})">Eliminar</button>
+      <button onclick="editProduct('${p._id}')">Editar</button>
+      <button onclick="deleteProduct('${p._id}')">Eliminar</button>
     `;
 
     list.appendChild(li);
@@ -58,11 +58,11 @@ socket.on("updateProducts", (products) => {
 });
 
 function editProduct(id) {
-  const product = productsList.find((p) => p.id === id);
+  const product = productsList.find((p) => p._id === id);
 
   const form = document.getElementById("productForm");
 
-  form.elements["id"].value = product.id;
+  form.elements["id"].value = product._id;
   form.elements["title"].value = product.title;
   form.elements["description"].value = product.description;
   form.elements["code"].value = product.code;

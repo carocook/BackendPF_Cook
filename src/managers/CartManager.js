@@ -1,62 +1,112 @@
-import fs from "fs/promises";
+import Cart from "../models/Cart.js";
 
 export default class CartManager {
-  constructor(path) {
-    this.path = path;
-  }
+  async getCartById(cid) {
+    const cart = await Cart.findById(cid).populate("products.product");
 
-  async getCarts() {
-    try {
-      const data = await fs.readFile(this.path, "utf-8");
-      return JSON.parse(data);
-    } catch {
-      return [];
+    if (!cart) {
+      throw new Error("Carrito no encontrado");
     }
-  }
 
-  async getCartById(id) {
-    const carts = await this.getCarts();
-    const cart = carts.find((c) => c.id === Number(id));
-    if (!cart) throw new Error("Carrito no encontrado");
     return cart;
   }
 
   async createCart() {
-    const carts = await this.getCarts();
-
-    const newId = carts.length > 0 ? carts[carts.length - 1].id + 1 : 1;
-
     const newCart = {
-      id: newId,
       products: [],
     };
 
-    carts.push(newCart);
-
-    await fs.writeFile(this.path, JSON.stringify(carts, null, 2));
-    return newCart;
+    return await Cart.create(newCart);
   }
 
   async addProductToCart(cid, pid) {
-    const carts = await this.getCarts();
-    const cartIndex = carts.findIndex((c) => c.id === Number(cid));
+    const cart = await Cart.findById(cid);
 
-    if (cartIndex === -1) throw new Error("Carrito no encontrado");
+    if (!cart) {
+      throw new Error("Carrito no encontrado");
+    }
 
-    const productIndex = carts[cartIndex].products.findIndex(
-      (p) => p.product === Number(pid),
+    const productIndex = cart.products.findIndex(
+      (p) => p.product.toString() === pid,
     );
 
     if (productIndex === -1) {
-      carts[cartIndex].products.push({
-        product: Number(pid),
+      cart.products.push({
+        product: pid,
         quantity: 1,
       });
     } else {
-      carts[cartIndex].products[productIndex].quantity += 1;
+      cart.products[productIndex].quantity += 1;
     }
 
-    await fs.writeFile(this.path, JSON.stringify(carts, null, 2));
-    return carts[cartIndex];
+    await cart.save();
+
+    return cart;
+  }
+
+  // eliminar producto del carrito
+  async deleteProductFromCart(cid, pid) {
+    const cart = await Cart.findById(cid);
+
+    if (!cart) {
+      throw new Error("Carrito no encontrado");
+    }
+
+    cart.products = cart.products.filter((p) => p.product.toString() !== pid);
+
+    await cart.save();
+
+    return cart;
+  }
+
+  // reemplazar todo el carrito
+  async updateCart(cid, products) {
+    const cart = await Cart.findById(cid);
+
+    if (!cart) {
+      throw new Error("Carrito no encontrado");
+    }
+
+    cart.products = products;
+
+    await cart.save();
+
+    return cart;
+  }
+
+  // actualizar cantidad
+  async updateProductQuantity(cid, pid, quantity) {
+    const cart = await Cart.findById(cid);
+
+    if (!cart) {
+      throw new Error("Carrito no encontrado");
+    }
+
+    const product = cart.products.find((p) => p.product.toString() === pid);
+
+    if (!product) {
+      throw new Error("Producto no encontrado en el carrito");
+    }
+
+    product.quantity = quantity;
+
+    await cart.save();
+
+    return cart;
+  }
+
+  // vaciar carrito
+  async clearCart(cid) {
+    const cart = await Cart.findById(cid);
+
+    if (!cart) {
+      throw new Error("Carrito no encontrado");
+    }
+
+    cart.products = [];
+
+    await cart.save();
+
+    return cart;
   }
 }

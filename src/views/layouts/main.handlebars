@@ -1,11 +1,44 @@
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <title>Productos</title>
+    <title>Ecommerce</title>
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+      }
+
+      nav a {
+        margin-right: 15px;
+        text-decoration: none;
+        font-weight: bold;
+      }
+
+      nav {
+        margin-bottom: 20px;
+      }
+    </style>
   </head>
+
   <body>
 
+    <h2>🛒 Backend Ecommerce</h2>
+
+    <nav>
+      <a href="/">Home</a>
+      <a href="/products">Productos</a>
+      <a href="/realtimeproducts">Realtime</a>
+      <a href="#" onclick="goToCart()">Carrito</a>
+    </nav>
+
     {{{body}}}
+
+    <script>
+      function goToCart() { const cid = localStorage.getItem("cartId"); if
+      (!cid) { alert("No hay carrito todavía"); return; } window.location.href =
+      `/carts/${cid}`; }
+    </script>
 
   </body>
 </html>
