@@ -12,12 +12,14 @@ import ProductManager from "./managers/ProductManager.js";
 
 import config from "./config/config.js";
 import { initDB } from "./config/initDB.js";
+import { setIO } from "./config/socket.js";
 
 const app = express();
 const PORT = config.server.port;
 
 const server = http.createServer(app);
 const io = new Server(server);
+setIO(io);
 
 const productManager = new ProductManager();
 
@@ -100,18 +102,30 @@ app.use((err, req, res, next) => {
   });
 });
 
+// manejo de error en servidor (puerto en uso)
+server.on("error", (err) => {
+  if (err.code === "EADDRINUSE") {
+    console.error(
+      `❌ Puerto ${PORT} en uso. Cierre el proceso anterior o cambie PORT en .env.`,
+    );
+    process.exit(1);
+  }
+  console.error("Error en server:", err);
+  process.exit(1);
+});
+
 // Mongo + Server
 const startServer = async () => {
   try {
-    // Inicializar conexión a MongoDB
+    // inicializar conexión a MongoDB
     await initDB();
 
-    // Iniciar servidor HTTP
+    // iniciar servidor HTTP
     server.listen(PORT, () => {
       console.log(`🚀 Servidor iniciado en http://localhost:${PORT}`);
     });
   } catch (error) {
-    console.error("❌ Error al iniciar el servidor:", error.message);
+    console.error("❌ Error al iniciar el servidor:", error.message || error);
     process.exit(1);
   }
 };

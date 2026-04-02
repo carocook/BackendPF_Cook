@@ -1,5 +1,6 @@
 import { Router } from "express";
 import ProductManager from "../managers/ProductManager.js";
+import { getIO } from "../config/socket.js";
 
 const router = Router();
 const manager = new ProductManager();
@@ -28,6 +29,12 @@ router.get("/:pid", async (req, res, next) => {
 router.post("/", async (req, res, next) => {
   try {
     const product = await manager.addProduct(req.body);
+
+    // Actualiza la lista de productos en tiempo real
+    const io = getIO();
+    const result = await manager.getProducts({});
+    io.emit("updateProducts", result.payload);
+
     res.status(201).json(product);
   } catch (error) {
     next(error);
@@ -38,6 +45,11 @@ router.post("/", async (req, res, next) => {
 router.put("/:pid", async (req, res, next) => {
   try {
     const updated = await manager.updateProduct(req.params.pid, req.body);
+
+    const io = getIO();
+    const result = await manager.getProducts({});
+    io.emit("updateProducts", result.payload);
+
     res.json(updated);
   } catch (error) {
     next(error);
@@ -48,6 +60,11 @@ router.put("/:pid", async (req, res, next) => {
 router.delete("/:pid", async (req, res, next) => {
   try {
     await manager.deleteProduct(req.params.pid);
+
+    const io = getIO();
+    const result = await manager.getProducts({});
+    io.emit("updateProducts", result.payload);
+
     res.json({ message: "Producto eliminado" });
   } catch (error) {
     next(error);

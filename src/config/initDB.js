@@ -27,7 +27,6 @@ export async function initDB() {
 }
 
 // crea índices necesarios en las colecciones
-
 async function createIndexes() {
   try {
     // Índice único para 'code' en productos
@@ -39,7 +38,7 @@ async function createIndexes() {
   }
 }
 
-// Desconecta de MongoDB
+// desconecta de MongoDB
 export async function disconnectDB() {
   try {
     await mongoose.disconnect();

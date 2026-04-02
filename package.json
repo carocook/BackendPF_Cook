@@ -5,7 +5,9 @@
   "main": "src/app.js",
   "scripts": {
     "start": "node src/app.js",
-    "dev": "nodemon src/app.js"
+    "dev": "nodemon src/app.js",
+    "kill-port": "lsof -i :8080 -t | xargs -r kill -9",
+    "seed": "node src/scripts/seedProducts.js"
   },
   "dependencies": {
     "dotenv": "^17.3.1",
