@@ -16,7 +16,6 @@ export default {
     env: process.env.NODE_ENV || "development",
   },
 
-  // Features
   features: {
     enableSocket: process.env.ENABLE_SOCKET !== "false",
   },
@@ -26,7 +25,6 @@ export default {
     prefix: process.env.API_PREFIX || "/api",
   },
 
-  // Get MongoDB connection options
   getMongooseOptions() {
     const options = {};
 
@@ -38,7 +36,6 @@ export default {
     return options;
   },
 
-  // Validate required vars
   validate() {
     const required = ["MONGODB_URL", "PORT"];
     const missing = required.filter((key) => !process.env[key]);

@@ -1,24 +1,72 @@
 import { Router } from "express";
-import ProductManager from "../managers/ProductManager.js";
+import Product from "../models/Product.js";
 import { getIO } from "../config/socket.js";
 
 const router = Router();
-const manager = new ProductManager();
 
 // GET con paginación, filtros y ordenamiento
 router.get("/", async (req, res, next) => {
   try {
-    const result = await manager.getProducts(req.query);
-    res.json(result);
+    let { limit = 10, page = 1, sort, query } = req.query;
+
+    limit = parseInt(limit);
+    page = parseInt(page);
+
+    let filter = {};
+
+    // Filtros
+    if (query) {
+      if (query === "true" || query === "false") {
+        filter.stock = query === "true" ? { $gt: 0 } : 0;
+      } else {
+        filter.category = query;
+      }
+    }
+
+    // Ordenamiento
+    let sortOption = {};
+    if (sort === "asc") sortOption.price = 1;
+    if (sort === "desc") sortOption.price = -1;
+
+    const result = await Product.paginate(filter, {
+      limit,
+      page,
+      sort: sortOption,
+      lean: true,
+    });
+
+    const baseUrl = `${req.protocol}://${req.get("host")}${req.baseUrl}`;
+
+    res.json({
+      status: "success",
+      payload: result.docs,
+      totalPages: result.totalPages,
+      prevPage: result.prevPage,
+      nextPage: result.nextPage,
+      page: result.page,
+      hasPrevPage: result.hasPrevPage,
+      hasNextPage: result.hasNextPage,
+      prevLink: result.hasPrevPage
+        ? `${baseUrl}?page=${result.prevPage}`
+        : null,
+      nextLink: result.hasNextPage
+        ? `${baseUrl}?page=${result.nextPage}`
+        : null,
+    });
   } catch (error) {
     next(error);
   }
 });
 
-// GET por ID
+// GET
 router.get("/:pid", async (req, res, next) => {
   try {
-    const product = await manager.getProductById(req.params.pid);
+    const product = await Product.findById(req.params.pid).lean();
+
+    if (!product) {
+      return res.status(404).json({ error: "Producto no encontrado" });
+    }
+
     res.json(product);
   } catch (error) {
     next(error);
@@ -28,12 +76,11 @@ router.get("/:pid", async (req, res, next) => {
 // POST
 router.post("/", async (req, res, next) => {
   try {
-    const product = await manager.addProduct(req.body);
+    const product = await Product.create(req.body);
 
-    // Actualiza la lista de productos en tiempo real
     const io = getIO();
-    const result = await manager.getProducts({});
-    io.emit("updateProducts", result.payload);
+    const result = await Product.paginate({}, { lean: true });
+    io.emit("updateProducts", result.docs);
 
     res.status(201).json(product);
   } catch (error) {
@@ -44,11 +91,13 @@ router.post("/", async (req, res, next) => {
 // PUT
 router.put("/:pid", async (req, res, next) => {
   try {
-    const updated = await manager.updateProduct(req.params.pid, req.body);
+    const updated = await Product.findByIdAndUpdate(req.params.pid, req.body, {
+      new: true,
+    });
 
     const io = getIO();
-    const result = await manager.getProducts({});
-    io.emit("updateProducts", result.payload);
+    const result = await Product.paginate({}, { lean: true });
+    io.emit("updateProducts", result.docs);
 
     res.json(updated);
   } catch (error) {
@@ -59,11 +108,11 @@ router.put("/:pid", async (req, res, next) => {
 // DELETE
 router.delete("/:pid", async (req, res, next) => {
   try {
-    await manager.deleteProduct(req.params.pid);
+    await Product.findByIdAndDelete(req.params.pid);
 
     const io = getIO();
-    const result = await manager.getProducts({});
-    io.emit("updateProducts", result.payload);
+    const result = await Product.paginate({}, { lean: true });
+    io.emit("updateProducts", result.docs);
 
     res.json({ message: "Producto eliminado" });
   } catch (error) {

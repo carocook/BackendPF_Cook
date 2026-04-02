@@ -4,9 +4,11 @@
   {{#each products}}
     <li>
       <b>{{this.title}}</b>
-      - ${{this.price}}
+      -
+      {{this.priceFormatted}}
 
-      <a href="/products/{{this._id}}">Ver detalle</a>
+      <button onclick="window.location.href='/products/{{this._id}}'">Ver
+        detalle</button>
     </li>
   {{/each}}
 </ul>
@@ -15,7 +17,7 @@
 
 <div>
   {{#if hasPrevPage}}
-    <a href="/products{{prevLink}}">⬅ Anterior</a>
+    <a href="{{prevLink}}">⬅ Anterior</a>
   {{/if}}
 
   Página
@@ -24,6 +26,6 @@
   {{totalPages}}
 
   {{#if hasNextPage}}
-    <a href="/products{{nextLink}}">Siguiente ➡</a>
+    <a href="{{nextLink}}">Siguiente ➡</a>
   {{/if}}
 </div>

@@ -29,7 +29,7 @@ export async function initDB() {
 // crea índices necesarios en las colecciones
 async function createIndexes() {
   try {
-    // Índice único para 'code' en productos
+    // Índice único para productos
     await Product.collection.createIndex({ code: 1 }, { unique: true });
 
     console.log("📑 Índices creados correctamente");

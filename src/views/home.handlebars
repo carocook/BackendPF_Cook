@@ -1,7 +1,14 @@
-<h1>Lista de Productos</h1>
+<h1>NUESTROS PRODUCTOS</h1>
 
-<ul>
+<div class="products">
   {{#each products}}
-    <li>{{this.title}} - ${{this.price}}</li>
+    <div class="card">
+      <h3>{{this.title}}</h3>
+      <img
+        src="{{this.thumbnails}}"
+        style="width:200px; height:150px; object-fit:cover;"
+      />
+
+    </div>
   {{/each}}
-</ul>
+</div>

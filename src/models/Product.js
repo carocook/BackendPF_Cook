@@ -26,6 +26,7 @@ const productSchema = new mongoose.Schema(
       type: Number,
       required: [true, "El precio es obligatorio"],
       min: [0, "El precio no puede ser negativo"],
+      index: true,
     },
     status: {
       type: Boolean,
@@ -41,6 +42,7 @@ const productSchema = new mongoose.Schema(
       type: String,
       required: [true, "La categoría es obligatoria"],
       trim: true,
+      index: true, //  mejora para filtros
     },
     thumbnails: {
       type: [String],
@@ -49,10 +51,10 @@ const productSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-// Agregar plugin de paginación
+// paginación
 productSchema.plugin(mongoosePaginate);
 
 export default mongoose.model("Product", productSchema);

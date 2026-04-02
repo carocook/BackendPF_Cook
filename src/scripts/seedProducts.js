@@ -10,7 +10,7 @@ const sampleProducts = [
     price: 18500,
     stock: 50,
     category: "tecnologia",
-    thumbnails: ["/images/headphones-1.jpg"],
+    thumbnails: "headphones-1.jpg",
   },
   {
     title: "Mouse Gamer RGB",
@@ -20,7 +20,7 @@ const sampleProducts = [
     price: 9200,
     stock: 70,
     category: "tecnologia",
-    thumbnails: ["/images/mouse-1.jpg"],
+    thumbnails: "mouse-1.jpg",
   },
   {
     title: "Teclado Mecánico",
@@ -30,7 +30,7 @@ const sampleProducts = [
     price: 24500,
     stock: 35,
     category: "tecnologia",
-    thumbnails: ["/images/keyboard-1.jpg"],
+    thumbnails: "keyboard-1.jpg",
   },
   {
     title: "Monitor 24 pulgadas Full HD",
@@ -40,7 +40,7 @@ const sampleProducts = [
     price: 78000,
     stock: 20,
     category: "tecnologia",
-    thumbnails: ["/images/monitor-1.jpg"],
+    thumbnails: "monitor-1.jpg",
   },
   {
     title: "Disco SSD 1TB",
@@ -50,7 +50,7 @@ const sampleProducts = [
     price: 65000,
     stock: 45,
     category: "tecnologia",
-    thumbnails: ["/images/ssd-1.jpg"],
+    thumbnails: "ssd-1.jpg",
   },
 ];
 
