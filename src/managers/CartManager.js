@@ -1,4 +1,5 @@
 import Cart from "../models/Cart.js";
+import Product from "../models/Product.js";
 
 export default class CartManager {
   async getCartById(cid) {
@@ -21,90 +22,121 @@ export default class CartManager {
 
   async addProductToCart(cid, pid) {
     const cart = await Cart.findById(cid);
-
     if (!cart) {
       throw new Error("Carrito no encontrado");
     }
 
-    const productIndex = cart.products.findIndex(
-      (p) => p.product.toString() === pid,
-    );
-
-    if (productIndex === -1) {
-      cart.products.push({
-        product: pid,
-        quantity: 1,
-      });
-    } else {
-      cart.products[productIndex].quantity += 1;
+    const product = await Product.findById(pid);
+    if (!product) {
+      throw new Error("Producto no encontrado");
     }
 
+    if (product.stock <= 0) {
+      throw new Error("Sin stock disponible");
+    }
+
+    const existing = cart.products.find((p) => p.product.toString() === pid);
+
+    if (existing) {
+      existing.quantity += 1;
+    } else {
+      cart.products.push({ product: pid, quantity: 1 });
+    }
+
+    product.stock -= 1;
+    await product.save();
     await cart.save();
 
-    return cart;
+    return await cart.populate("products.product");
   }
 
-  // eliminar producto del carrito
   async deleteProductFromCart(cid, pid) {
     const cart = await Cart.findById(cid);
-
     if (!cart) {
       throw new Error("Carrito no encontrado");
     }
 
-    cart.products = cart.products.filter((p) => p.product.toString() !== pid);
+    const existing = cart.products.find((p) => p.product.toString() === pid);
+    if (!existing) {
+      throw new Error("El producto no está en el carrito");
+    }
+
+    existing.quantity -= 1;
+    if (existing.quantity <= 0) {
+      cart.products = cart.products.filter((p) => p.product.toString() !== pid);
+    }
+
+    const product = await Product.findById(pid);
+    if (product) {
+      product.stock += 1;
+      await product.save();
+    }
 
     await cart.save();
 
-    return cart;
+    return await cart.populate("products.product");
   }
 
-  // reemplazar todo el carrito
-  async updateCart(cid, products) {
+  async updateCart(cid, products = []) {
     const cart = await Cart.findById(cid);
-
     if (!cart) {
       throw new Error("Carrito no encontrado");
     }
 
     cart.products = products;
-
     await cart.save();
 
-    return cart;
+    return await cart.populate("products.product");
   }
 
-  // actualizar cantidad
   async updateProductQuantity(cid, pid, quantity) {
     const cart = await Cart.findById(cid);
-
     if (!cart) {
       throw new Error("Carrito no encontrado");
     }
 
-    const product = cart.products.find((p) => p.product.toString() === pid);
-
-    if (!product) {
+    const item = cart.products.find((p) => p.product.toString() === pid);
+    if (!item) {
       throw new Error("Producto no encontrado en el carrito");
     }
 
-    product.quantity = quantity;
+    if (quantity < 1) {
+      throw new Error("La cantidad debe ser mayor a 0");
+    }
 
-    await cart.save();
+    const product = await Product.findById(pid);
+    if (!product) {
+      throw new Error("Producto no encontrado");
+    }
 
-    return cart;
+    const diff = quantity - item.quantity;
+    if (diff > 0 && product.stock < diff) {
+      throw new Error("Stock insuficiente");
+    }
+
+    item.quantity = quantity;
+    product.stock -= diff;
+    await Promise.all([cart.save(), product.save()]);
+
+    return await cart.populate("products.product");
   }
 
-  // vaciar carrito
   async clearCart(cid) {
     const cart = await Cart.findById(cid);
-
     if (!cart) {
       throw new Error("Carrito no encontrado");
     }
 
-    cart.products = [];
+    // Devolver stock de los productos del carrito
+    for (const item of cart.products) {
+      const product = await Product.findById(item.product);
+      if (product) {
+        product.stock += item.quantity;
+        await product.save();
+      }
+    }
 
+    cart.products = [];
     await cart.save();
 
     return cart;

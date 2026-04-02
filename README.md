@@ -62,7 +62,7 @@ BackendPF_Cook/
 ### Requisitos previos
 
 - **Node.js** 16+ y npm
-- **MongoDB** 4.0+ (instalado y ejecutándose)
+- **MongoDB** 4.0+
 
 ### En macOS (con Homebrew):
 
@@ -109,6 +109,9 @@ ps aux | grep mongod
 5. **Ejecutar el servidor:**
 
 ```bash
+# Limpiar puerto 8080 (si está en uso)
+npm run kill-port
+
 # Modo desarrollo (con nodemon)
 npm run dev
 
@@ -116,7 +119,13 @@ npm run dev
 npm start
 ```
 
-6. **Acceder a la aplicación:**
+6. **Cargar productos de ejemplo (seed)**
+
+```bash
+npm run seed
+```
+
+7. **Acceder a la aplicación:**
 
 ```
 HTTP: http://localhost:8080
